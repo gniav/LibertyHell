@@ -475,4 +475,4 @@ MonoBehaviour:
   firstReel: {fileID: 1550847723485021940}
   secondReel: {fileID: 5492664920530382788}
   thirdReel: {fileID: 22297044236750109}
-  spinDuration: 1.5
+  spinDuration: 3
