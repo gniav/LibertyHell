@@ -29,6 +29,15 @@ public class NewRoomSceneTests
         var slot=Object.FindFirstObjectByType<SlotSceneInteraction>();
         var shop=Object.FindFirstObjectByType<ShopSceneInteraction>();
         var view=Object.FindFirstObjectByType<SlotPresentation>();
+        var sources=view.GetComponents<AudioSource>();
+        Assert.AreEqual(2,sources.Length);
+        var music=System.Array.Find(sources,source=>source.loop);
+        Assert.IsNotNull(music);
+        Assert.AreEqual("ambient",music.clip.name);
+        Assert.AreEqual(.2f,music.volume,.001f);
+        var rollingClip=(AudioClip)typeof(SlotPresentation).GetField("rollingSound",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(view);
+        Assert.IsNotNull(rollingClip);
+        Assert.AreEqual(3f,rollingClip.length,.15f);
         var ui=Object.FindFirstObjectByType<GameUI>();
         var run=Object.FindFirstObjectByType<RunBootstrap>().State;
         typeof(PlayerInteraction).GetMethod("OnApplicationFocus", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(player, new object[] { true });
@@ -46,8 +55,8 @@ public class NewRoomSceneTests
         ui.Resume();float deadline=Time.realtimeSinceStartup+5;
         while(view.IsSpinning && Time.realtimeSinceStartup<deadline)yield return null;
         Assert.IsFalse(view.IsSpinning);Assert.IsFalse(run.IsSpinInProgress);
-        Assert.GreaterOrEqual(Time.time - spinStarted, 2.95f);
-        Assert.Less(Time.time - spinStarted, 3.5f);
+        Assert.GreaterOrEqual(Time.time - spinStarted, 1.95f);
+        Assert.Less(Time.time - spinStarted, 2.5f);
         player.transform.LookAt(shop.transform.position);Physics.SyncTransforms();player.RefreshTarget();
         Assert.AreSame(shop,player.CurrentTarget);Assert.IsTrue(shop.Interact());Assert.IsTrue(ui.IsShopOpen);
         ui.CloseShop();

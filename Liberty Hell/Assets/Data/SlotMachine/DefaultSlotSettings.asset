@@ -16,10 +16,10 @@ MonoBehaviour:
   weightB: 30
   weightX: 12
   weightY: 12
-  weightH: 6
-  tripleA: 30
-  tripleB: 50
-  tripleX: 100
-  tripleY: 150
-  pairPayout: 15
+  weightH: 81
+  tripleA: 20
+  tripleB: 35
+  tripleX: 70
+  tripleY: 105
+  pairPayout: 10
   tripleHBloodLoss: 20

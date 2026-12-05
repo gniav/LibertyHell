@@ -475,4 +475,7 @@ MonoBehaviour:
   firstReel: {fileID: 1550847723485021940}
   secondReel: {fileID: 5492664920530382788}
   thirdReel: {fileID: 22297044236750109}
-  spinDuration: 3
+  spinDuration: 2
+  rollingSound: {fileID: 8300000, guid: 3dc09b4e11b9d0540b8af8379bc27298, type: 3}
+  ambientMusic: {fileID: 8300000, guid: 86d75c07430eba14ba0a001898940e74, type: 3}
+  ambientVolume: 0.2
