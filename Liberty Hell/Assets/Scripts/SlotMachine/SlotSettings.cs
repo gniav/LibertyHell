@@ -10,13 +10,13 @@ namespace LibertyHell.SlotMachine
         [SerializeField, Min(0)] private int weightB = 30;
         [SerializeField, Min(0)] private int weightX = 12;
         [SerializeField, Min(0)] private int weightY = 12;
-        [SerializeField, Min(0)] private int weightH = 6;
+        [SerializeField, Min(0)] private int weightH = 81;
 
-        [SerializeField, Min(0)] private int tripleA = 30;
-        [SerializeField, Min(0)] private int tripleB = 50;
-        [SerializeField, Min(0)] private int tripleX = 100;
-        [SerializeField, Min(0)] private int tripleY = 150;
-        [SerializeField, Min(0)] private int pairPayout = 15;
+        [SerializeField, Min(0)] private int tripleA = 20;
+        [SerializeField, Min(0)] private int tripleB = 35;
+        [SerializeField, Min(0)] private int tripleX = 70;
+        [SerializeField, Min(0)] private int tripleY = 105;
+        [SerializeField, Min(0)] private int pairPayout = 10;
         [SerializeField, Min(0)] private int tripleHBloodLoss = 20;
 
         /// <summary>

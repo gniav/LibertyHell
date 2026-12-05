@@ -3,10 +3,32 @@ using LibertyHell.GameLoop;
 using LibertyHell.Items;
 using LibertyHell.SlotMachine;
 using NUnit.Framework;
+using UnityEditor;
 using Machine = LibertyHell.SlotMachine.SlotMachine;
 
 public class FiveReelSlotTests
 {
+    [TestCase("Assets/Data/SlotMachine/DefaultSlotSettings.asset", 3)]
+    [TestCase("Assets/Data/SlotMachine/FiveReelSlotSettings.asset", 5)]
+    public void ConfiguredSkullsOccurAndPayoutsUseRebalancedValues(string path, int reels)
+    {
+        var settings = AssetDatabase.LoadAssetAtPath<SlotSettings>(path);
+        Assert.IsNotNull(settings);
+        var machine = new Machine(settings.CreateRules(), new SystemSlotRandom(new Random(12345)));
+        int skullCombinations = 0;
+        for (int i = 0; i < 100000; i++)
+            if (machine.Spin().BloodLoss > 0) skullCombinations++;
+        Assert.That(skullCombinations, Is.InRange(9500, 10500));
+
+        var symbols = new SlotSymbol[reels];
+        for (int i = 0; i < reels; i++) symbols[i] = SlotSymbol.H;
+        Assert.Greater(machine.Evaluate(symbols).BloodLoss, 0);
+        for (int i = 0; i < 3; i++) symbols[i] = SlotSymbol.A;
+        Assert.AreEqual(20, machine.Evaluate(symbols).MoneyPayout);
+        symbols[2] = SlotSymbol.H;
+        Assert.AreEqual(10, machine.Evaluate(symbols).MoneyPayout);
+    }
+
     private sealed class Sequence : ISlotRandom
     {
         private readonly int[] values;

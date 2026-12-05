@@ -12,7 +12,10 @@ namespace LibertyHell.SlotMachine
         [SerializeField] private Transform secondDrum;
         [SerializeField] private Transform thirdDrum;
         [SerializeField] private Transform[] extraDrums = Array.Empty<Transform>();
-        [SerializeField, Min(0.1f)] private float spinDuration = 3f;
+        [SerializeField, Min(0.1f)] private float spinDuration = 2f;
+        [SerializeField] private AudioClip rollingSound;
+        [SerializeField] private AudioClip ambientMusic;
+        [SerializeField, Range(0f, 1f)] private float ambientVolume = 0.2f;
 
         [SerializeField] private Material drumMaterial;
         // Angles relative to the starting rotation, in SlotSymbol order.
@@ -28,6 +31,7 @@ namespace LibertyHell.SlotMachine
         private float elapsedTime;
         private bool paused;
         private bool spinning;
+        private AudioSource rollingSource;
         private string firstInitial;
         private string secondInitial;
         private string thirdInitial;
@@ -38,6 +42,22 @@ namespace LibertyHell.SlotMachine
 
         private void Awake()
         {
+            if (rollingSound != null)
+            {
+                rollingSource = gameObject.AddComponent<AudioSource>();
+                rollingSource.playOnAwake = false;
+                rollingSource.spatialBlend = 0f;
+            }
+            if (ambientMusic != null)
+            {
+                var ambientSource = gameObject.AddComponent<AudioSource>();
+                ambientSource.playOnAwake = false;
+                ambientSource.spatialBlend = 0f;
+                ambientSource.clip = ambientMusic;
+                ambientSource.loop = true;
+                ambientSource.volume = ambientVolume;
+                ambientSource.Play();
+            }
             if (firstReel != null) firstInitial = firstReel.text;
             if (secondReel != null) secondInitial = secondReel.text;
             if (thirdReel != null) thirdInitial = thirdReel.text;
@@ -99,6 +119,7 @@ namespace LibertyHell.SlotMachine
             elapsedTime = 0f;
             paused = false;
             spinning = true;
+            if (rollingSource != null) rollingSource.PlayOneShot(rollingSound);
             if (drums != null)
             {
                 for (int i = 0; i < drums.Length; i++)
@@ -111,12 +132,20 @@ namespace LibertyHell.SlotMachine
             return true;
         }
 
-        public void SetPaused(bool isPaused) => paused = isPaused;
+        public void SetPaused(bool isPaused)
+        {
+            if (paused == isPaused) return;
+            paused = isPaused;
+            if (rollingSource == null) return;
+            if (paused) rollingSource.Pause();
+            else rollingSource.UnPause();
+        }
 
         public void CancelSpin()
         {
             spinning = false;
             paused = false;
+            if (rollingSource != null) rollingSource.Stop();
         }
 
         private void Update()
