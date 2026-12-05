@@ -11,14 +11,19 @@ namespace LibertyHell.SlotMachine
         [SerializeField] private Transform firstDrum;
         [SerializeField] private Transform secondDrum;
         [SerializeField] private Transform thirdDrum;
-        [SerializeField, Min(0.1f)] private float spinDuration = 1.5f;
+        [SerializeField] private Transform[] extraDrums = Array.Empty<Transform>();
+        [SerializeField, Min(0.1f)] private float spinDuration = 3f;
+
+        [SerializeField] private Material drumMaterial;
+        // Angles relative to the starting rotation, in SlotSymbol order.
+        [SerializeField] private float[] stopAngles = { 0f, 302.7f, 244.6f, 185.6f, 128.3f };
 
         private Transform[] drums;
         private Renderer[] drumRenderers;
         private Quaternion[] initialRotations;
-        private readonly float[] angles = new float[3];
-        private readonly float[] startAngles = new float[3];
-        private readonly float[] targetAngles = new float[3];
+        private float[] angles = new float[3];
+        private float[] startAngles = new float[3];
+        private float[] targetAngles = new float[3];
         private SlotResult result;
         private float elapsedTime;
         private bool paused;
@@ -27,10 +32,6 @@ namespace LibertyHell.SlotMachine
         private string secondInitial;
         private string thirdInitial;
         private const string Symbols = "ABXYH";
-
-        // Each outcome has a fixed location on the textured belt. The two
-        // repeated icons are recoloured by the reel shader throughout the spin.
-        private static readonly float[] ResultAngles = { 0f, 302.7f, 244.6f, 185.6f, 128.3f };
 
         public bool IsSpinning => spinning;
         public event Action SpinFinished;
@@ -55,16 +56,21 @@ namespace LibertyHell.SlotMachine
                 }
             }
             if (firstDrum == null || secondDrum == null || thirdDrum == null) return;
-            drums = new[] { firstDrum, secondDrum, thirdDrum };
-            drumRenderers = new Renderer[3];
-            initialRotations = new Quaternion[3];
-            var reelMaterial = Resources.Load<Material>("SlotMachine/ReelSymbols");
+            drums = new Transform[3 + extraDrums.Length];
+            drums[0] = firstDrum; drums[1] = secondDrum; drums[2] = thirdDrum;
+            Array.Copy(extraDrums, 0, drums, 3, extraDrums.Length);
+            drumRenderers = new Renderer[drums.Length];
+            initialRotations = new Quaternion[drums.Length];
+            angles = new float[drums.Length];
+            startAngles = new float[drums.Length];
+            targetAngles = new float[drums.Length];
+            var reelMaterial = drumMaterial != null ? drumMaterial : Resources.Load<Material>("SlotMachine/ReelSymbols");
             for (int i = 0; i < drums.Length; i++)
             {
                 initialRotations[i] = drums[i].localRotation;
                 drumRenderers[i] = drums[i].GetComponent<Renderer>();
                 if (reelMaterial != null && drumRenderers[i] != null &&
-                    (drumRenderers[i].sharedMaterial == null ||
+                    (drumMaterial != null || drumRenderers[i].sharedMaterial == null ||
                      drumRenderers[i].sharedMaterial.shader != reelMaterial.shader))
                     drumRenderers[i].sharedMaterial = reelMaterial;
             }
@@ -86,7 +92,8 @@ namespace LibertyHell.SlotMachine
 
         public bool StartSpin(SlotResult spinResult)
         {
-            if (spinning || firstReel == null || secondReel == null || thirdReel == null)
+            if (spinning || firstReel == null || secondReel == null || thirdReel == null ||
+                spinResult.ReelCount != (drums == null ? 3 : drums.Length))
                 return false;
             result = spinResult;
             elapsedTime = 0f;
@@ -94,11 +101,10 @@ namespace LibertyHell.SlotMachine
             spinning = true;
             if (drums != null)
             {
-                var values = new[] { result.First, result.Second, result.Third };
                 for (int i = 0; i < drums.Length; i++)
                 {
                     startAngles[i] = angles[i];
-                    float destination = ResultAngles[(int)values[i]];
+                    float destination = stopAngles[(int)result[i]];
                     targetAngles[i] = angles[i] + 720f + i * 360f + Mathf.Repeat(destination - angles[i], 360f);
                 }
             }

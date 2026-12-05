@@ -7,6 +7,8 @@ namespace LibertyHell.SlotMachine
         private readonly int[] weights;
         private readonly int[] triplePayouts;
 
+        public int ReelCount { get; }
+
         public int PairPayout { get; }
         public int HTripleBloodLoss { get; }
 
@@ -19,7 +21,7 @@ namespace LibertyHell.SlotMachine
         /// <param name="hTripleBloodLoss"></param>
         /// <exception cref="ArgumentException"></exception>
         /// <exception cref="ArgumentOutOfRangeException"></exception>
-        public SlotRules(int[] weights, int[] triplePayouts, int pairPayout, int hTripleBloodLoss)
+        public SlotRules(int[] weights, int[] triplePayouts, int pairPayout, int hTripleBloodLoss, int reelCount = 3)
         {
             if (weights == null || weights.Length != 5)
                 throw new ArgumentException("Provide five symbol weights.", nameof(weights));
@@ -37,6 +39,9 @@ namespace LibertyHell.SlotMachine
             if (hTripleBloodLoss < 0)
                 throw new ArgumentOutOfRangeException(nameof(hTripleBloodLoss));
 
+            if (reelCount != 3 && reelCount != 5)
+                throw new ArgumentOutOfRangeException(nameof(reelCount));
+            ReelCount = reelCount;
             this.weights = (int[])weights.Clone();
             this.triplePayouts = (int[])triplePayouts.Clone();
             PairPayout = pairPayout;

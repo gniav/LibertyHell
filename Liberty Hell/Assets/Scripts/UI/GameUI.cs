@@ -14,6 +14,9 @@ namespace LibertyHell.UI
         [SerializeField] private RunBootstrap runBootstrap;
         [SerializeField] private PlayerInteraction playerInteraction;
 
+        [SerializeField] private string[] symbolNames =
+            { "Вишня", "Лимон", "Колокольчик", "Фиолетовая вишня", "Красный лимон" };
+
         private RunState run;
         private bool shopOpen;
         private string purchaseMessage = "";
@@ -109,21 +112,14 @@ namespace LibertyHell.UI
         public void ShowSpinResult(AppliedSpinResult appliedResult)
         {
             SlotResult result = appliedResult.Result;
-            spinMessage = $"{DescribeSymbol(result.First)} | {DescribeSymbol(result.Second)} | {DescribeSymbol(result.Third)}: +{result.MoneyPayout}, кровь -{appliedResult.BloodLost}";
+            var names = new string[result.ReelCount];
+            for (int i = 0; i < names.Length; i++) names[i] = DescribeSymbol(result[i]);
+            spinMessage = $"{string.Join(" | ", names)}: +{result.MoneyPayout}, кровь -{appliedResult.BloodLost}";
         }
 
-        private static string DescribeSymbol(SlotSymbol symbol)
-        {
-            switch (symbol)
-            {
-                case SlotSymbol.A: return "Вишня";
-                case SlotSymbol.B: return "Лимон";
-                case SlotSymbol.X: return "Колокольчик";
-                case SlotSymbol.Y: return "Фиолетовая вишня";
-                case SlotSymbol.H: return "Красный лимон";
-                default: return symbol.ToString();
-            }
-        }
+        private string DescribeSymbol(SlotSymbol symbol) =>
+            symbolNames != null && (int)symbol >= 0 && (int)symbol < symbolNames.Length
+                ? symbolNames[(int)symbol] : symbol.ToString();
 
         /// <summary>
         /// Отрисовывает показатели и открытое окно.
@@ -281,7 +277,7 @@ namespace LibertyHell.UI
             switch (item)
             {
                 case ItemId.Lure: return "X и Y выпадают чаще";
-                case ItemId.Guarantee: return "следующая крутка: XXX";
+                case ItemId.Guarantee: return "следующая крутка: все колокольчики";
                 case ItemId.BloodPack: return "восстанавливает до 35 крови";
                 case ItemId.Discount: return "ставка ниже на 30%";
                 case ItemId.Protection: return "потеря крови от крутки ниже на 50%";
