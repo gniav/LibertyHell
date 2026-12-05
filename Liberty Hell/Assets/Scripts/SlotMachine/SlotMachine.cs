@@ -40,15 +40,20 @@ namespace LibertyHell.SlotMachine
         }
 
         /// <summary>
-        /// Выбирает три символа и возвращает результат вращения.
+        /// Выбирает символы барабанов и возвращает результат вращения.
         /// </summary>
         /// <returns></returns>
         /// <exception cref="InvalidOperationException"></exception>
-        public SlotResult Spin() => Evaluate(ChooseSymbol(), ChooseSymbol(), ChooseSymbol());
+        public SlotResult Spin() => Generate(weights, totalWeight);
 
         internal SlotResult Spin(ItemEffects effects)
         {
-            if (effects.GuaranteedXXX) return Evaluate(SlotSymbol.X, SlotSymbol.X, SlotSymbol.X);
+            if (effects.GuaranteedXXX)
+            {
+                var guaranteed = new SlotSymbol[rules.ReelCount];
+                for (int i = 0; i < guaranteed.Length; i++) guaranteed[i] = SlotSymbol.X;
+                return Evaluate(guaranteed);
+            }
             if (!effects.HasLure) return Spin();
             var adjusted = new int[weights.Length];
             long total = 0;
@@ -60,35 +65,46 @@ namespace LibertyHell.SlotMachine
                     throw new InvalidOperationException("Lure-adjusted weights exceed the random source range.");
                 adjusted[i] = (int)weight;
             }
-            return Evaluate(ChooseSymbol(adjusted, (int)total), ChooseSymbol(adjusted, (int)total), ChooseSymbol(adjusted, (int)total));
+            return Generate(adjusted, (int)total);
         }
 
         /// <summary>
-        /// Определяет выплату и потерю крови для трёх символов.
+        /// Определяет выплату и потерю крови для центральной линии.
         /// </summary>
         /// <param name="first"></param>
         /// <param name="second"></param>
         /// <param name="third"></param>
         /// <returns></returns>
         /// <exception cref="ArgumentOutOfRangeException"></exception>
-        public SlotResult Evaluate(SlotSymbol first, SlotSymbol second, SlotSymbol third)
+        public SlotResult Evaluate(SlotSymbol first, SlotSymbol second, SlotSymbol third) =>
+            Evaluate(new[] { first, second, third });
+
+        // The central line pays its best matching group, in any positions.
+        // Skull damage is independent of money, including a paying pair beside three skulls.
+        public SlotResult Evaluate(params SlotSymbol[] symbols)
         {
-            Validate(first);
-            Validate(second);
-            Validate(third);
-
-            if (first == second && second == third)
+            if (symbols == null || symbols.Length != rules.ReelCount)
+                throw new ArgumentException("The result must match the configured reel count.", nameof(symbols));
+            var counts = new int[5];
+            foreach (var symbol in symbols) { Validate(symbol); counts[(int)symbol]++; }
+            int payout = 0;
+            for (int i = 0; i < (int)SlotSymbol.H; i++)
             {
-                return first == SlotSymbol.H
-                    ? new SlotResult(first, second, third, 0, rules.HTripleBloodLoss)
-                    : new SlotResult(first, second, third, rules.TriplePayout(first), 0);
+                int count = counts[i];
+                int groupPayout = count >= 3 ? checked(rules.TriplePayout((SlotSymbol)i) * (count - 2)) :
+                    count == 2 ? rules.PairPayout : 0;
+                payout = Math.Max(payout, groupPayout);
             }
+            int skulls = counts[(int)SlotSymbol.H];
+            int blood = skulls >= 3 ? checked(rules.HTripleBloodLoss * (skulls - 2)) : 0;
+            return new SlotResult(symbols, payout, blood);
+        }
 
-            bool hasPair = IsPayingPair(first, second)
-                || IsPayingPair(first, third)
-                || IsPayingPair(second, third);
-
-            return new SlotResult(first, second, third, hasPair ? rules.PairPayout : 0, 0);
+        private SlotResult Generate(int[] symbolWeights, int total)
+        {
+            var symbols = new SlotSymbol[rules.ReelCount];
+            for (int i = 0; i < symbols.Length; i++) symbols[i] = ChooseSymbol(symbolWeights, total);
+            return Evaluate(symbols);
         }
 
         /// <summary>
@@ -114,15 +130,6 @@ namespace LibertyHell.SlotMachine
 
             throw new InvalidOperationException("Invalid slot weights.");
         }
-
-        /// <summary>
-        /// Проверяет, образуют ли два символа оплачиваемую пару.
-        /// </summary>
-        /// <param name="first"></param>
-        /// <param name="second"></param>
-        /// <returns></returns>
-        private static bool IsPayingPair(SlotSymbol first, SlotSymbol second) =>
-            first == second && first != SlotSymbol.H;
 
         /// <summary>
         /// Проверяет, что символ входит в список допустимых.
