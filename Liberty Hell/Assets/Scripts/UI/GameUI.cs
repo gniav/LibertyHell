@@ -24,6 +24,12 @@ namespace LibertyHell.UI
         private Vector2 shopScroll;
         private float uiWidth;
         private float uiHeight;
+        private GUIStyle windowStyle;
+        private GUIStyle hudStyle;
+        private GUIStyle wrappedLabel;
+        private GUISkin styleSkin;
+        private Texture2D windowBackground;
+        private Texture2D hudBackground;
 
         public event Action<bool> PauseChanged;
         public event Action RunRestarted;
@@ -129,7 +135,8 @@ namespace LibertyHell.UI
             if (run == null)
                 return;
 
-            float scale = Mathf.Clamp(Screen.height / 900f, 1f, 3f);
+            EnsureStyles();
+            float scale = Mathf.Clamp(Screen.height / 900f, 1f, 3f) * (shopOpen ? 1f : 1.5f);
             uiWidth = Screen.width / scale;
             uiHeight = Screen.height / scale;
             Matrix4x4 previousMatrix = GUI.matrix;
@@ -153,23 +160,71 @@ namespace LibertyHell.UI
             }
         }
 
+        private void EnsureStyles()
+        {
+            if (windowStyle != null && styleSkin == GUI.skin) return;
+            if (windowBackground == null)
+            {
+                windowBackground = new Texture2D(1, 1, TextureFormat.RGBA32, false)
+                {
+                    name = "Game UI window background",
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                windowBackground.SetPixel(0, 0, new Color(.035f, .04f, .05f, .94f));
+                windowBackground.Apply();
+            }
+            styleSkin = GUI.skin;
+            windowStyle = new GUIStyle(GUI.skin.box) { padding = new RectOffset(8, 8, 8, 8) };
+            windowStyle.normal.background = windowBackground;
+            windowStyle.normal.scaledBackgrounds = Array.Empty<Texture2D>();
+            if (hudBackground == null)
+            {
+                hudBackground = new Texture2D(1, 1, TextureFormat.RGBA32, false)
+                {
+                    name = "Game UI transparent HUD background",
+                    hideFlags = HideFlags.HideAndDontSave
+                };
+                hudBackground.SetPixel(0, 0, new Color(.02f, .025f, .03f, .2f));
+                hudBackground.Apply();
+            }
+            hudStyle = new GUIStyle(windowStyle) { padding = new RectOffset(6, 6, 4, 4) };
+            hudStyle.normal.background = hudBackground;
+            wrappedLabel = new GUIStyle(GUI.skin.label) { wordWrap = true };
+        }
+
         /// <summary>
         /// Показывает показатели и подсказку взаимодействия.
         /// </summary>
         private void DrawHud()
         {
+            Matrix4x4 previousMatrix = GUI.matrix;
+            GUI.matrix = previousMatrix * Matrix4x4.Scale(new Vector3(.8f, .8f, 1f));
             var effects = run.Inventory.CurrentEffects;
             int stake = effects.GetEffectiveBetCost(SlotSpinController.Stake);
-            float hudWidth = Mathf.Min(450, uiWidth - 40);
-            var messageStyle = new GUIStyle(GUI.skin.label) { wordWrap = true };
-            float messageHeight = messageStyle.CalcHeight(new GUIContent(spinMessage), hudWidth - 20);
-            GUILayout.BeginArea(new Rect(20, 20, hudWidth, 105 + Mathf.Max(20, messageHeight)), GUI.skin.box);
-            GUILayout.Label($"Деньги: {run.Money} / {run.Parameters.MoneyGoal}   Кровь: {run.Blood} / {run.Parameters.MaxBlood}");
             int seconds = Mathf.CeilToInt(run.RemainingSeconds);
-            GUILayout.Label($"Время: {seconds / 60:00}:{seconds % 60:00}   Ставка: {stake}");
-            GUILayout.Label("Активные предметы: " + ActiveItems(effects));
-            GUILayout.Label(spinMessage, messageStyle);
+            string money = $"Деньги: {run.Money} / {run.Parameters.MoneyGoal}   Кровь: {run.Blood} / {run.Parameters.MaxBlood}";
+            string timer = $"Время: {seconds / 60:00}:{seconds % 60:00}   Ставка: {stake}";
+            string items = "Активные предметы: " + ActiveItems(effects);
+            string[] lines = string.IsNullOrEmpty(spinMessage)
+                ? new[] { money, timer, items }
+                : new[] { money, timer, items, spinMessage };
+            float contentWidth = 0;
+            foreach (string text in lines)
+                contentWidth = Mathf.Max(contentWidth, wrappedLabel.CalcSize(new GUIContent(text)).x);
+            float hudWidth = Mathf.Min(contentWidth + hudStyle.padding.horizontal + wrappedLabel.margin.horizontal,
+                Mathf.Min(340, uiWidth - 40));
+            float textWidth = hudWidth - hudStyle.padding.horizontal - wrappedLabel.margin.horizontal;
+            float height = hudStyle.padding.vertical + lines.Length * wrappedLabel.margin.vertical;
+            foreach (string text in lines)
+                height += wrappedLabel.CalcHeight(new GUIContent(text), textWidth);
+            GUILayout.BeginArea(new Rect(20, 20, hudWidth, Mathf.Min(height, uiHeight - 40)), hudStyle);
+            GUILayout.Label(money, wrappedLabel);
+            GUILayout.Label(timer, wrappedLabel);
+            GUILayout.Label(items, wrappedLabel);
+            if (!string.IsNullOrEmpty(spinMessage))
+                GUILayout.Label(spinMessage, wrappedLabel);
             GUILayout.EndArea();
+            GUI.matrix = previousMatrix;
 
             GUI.Label(new Rect(uiWidth / 2f - 5, uiHeight / 2f - 15, 20, 30), "+");
             if (playerInteraction != null && playerInteraction.CurrentTarget != null)
@@ -190,23 +245,23 @@ namespace LibertyHell.UI
             float height = Mathf.Min(520, uiHeight - 40);
             float x = (uiWidth - width) / 2f;
             float y = (uiHeight - height) / 2f;
-            GUILayout.BeginArea(new Rect(x, y, width, height), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(x, y, width, height), windowStyle);
             GUILayout.Label("Магазин");
             shopScroll = GUILayout.BeginScrollView(shopScroll);
             foreach (ItemDefinition item in ItemDefinition.All)
             {
                 string currency = item.Currency == ItemCurrency.Blood ? "крови" : "денег";
-                GUILayout.Label($"{item.Name}: {item.Price} {currency} — {Description(item.Id)}");
+                GUILayout.Label($"{item.Name}: {item.Price} {currency} — {Description(item.Id)}", wrappedLabel);
                 var check = run.Shop.CanPurchase(item.Id);
                 GUI.enabled = check.Success;
                 if (GUILayout.Button("Купить"))
                     purchaseMessage = run.Shop.TryPurchase(item.Id).Message;
                 GUI.enabled = true;
                 if (!check.Success)
-                    GUILayout.Label(check.Message);
+                    GUILayout.Label(check.Message, wrappedLabel);
             }
             GUILayout.EndScrollView();
-            GUILayout.Label(purchaseMessage);
+            GUILayout.Label(purchaseMessage, wrappedLabel);
             if (GUILayout.Button("Закрыть"))
                 CloseShop();
             GUILayout.EndArea();
@@ -217,7 +272,7 @@ namespace LibertyHell.UI
         /// </summary>
         private void DrawPause()
         {
-            GUILayout.BeginArea(new Rect(uiWidth / 2f - 150, uiHeight / 2f - 100, 300, 200), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(uiWidth / 2f - 150, uiHeight / 2f - 100, 300, 200), windowStyle);
             GUILayout.Label("Пауза");
             if (GUILayout.Button("Продолжить")) Resume();
             if (GUILayout.Button("Начать заново")) Restart();
@@ -230,10 +285,10 @@ namespace LibertyHell.UI
         /// </summary>
         private void DrawResult()
         {
-            GUILayout.BeginArea(new Rect(uiWidth / 2f - 180, uiHeight / 2f - 100, 360, 200), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(uiWidth / 2f - 180, uiHeight / 2f - 100, 360, 200), windowStyle);
             GUILayout.Label(run.Status == RunStatus.Won ? "Победа" : "Поражение");
             if (!string.IsNullOrEmpty(spinMessage))
-                GUILayout.Label(spinMessage, new GUIStyle(GUI.skin.label) { wordWrap = true });
+                GUILayout.Label(spinMessage, wrappedLabel);
             if (run.Status == RunStatus.Lost)
                 GUILayout.Label(LossReason());
             if (GUILayout.Button("Начать заново")) Restart();
@@ -324,6 +379,10 @@ namespace LibertyHell.UI
         /// </summary>
         private void OnDestroy()
         {
+            if (windowBackground != null)
+                Destroy(windowBackground);
+            if (hudBackground != null)
+                Destroy(hudBackground);
             if (run != null)
                 run.Changed -= OnRunChanged;
         }
