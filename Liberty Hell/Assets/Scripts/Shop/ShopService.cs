@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using LibertyHell.Items;
 
 namespace LibertyHell.Shop
@@ -12,6 +13,7 @@ namespace LibertyHell.Shop
         InsufficientMoney,
         AlreadyPurchased,
         GuaranteePending,
+        Cooldown,
         BloodFull,
         BetReserveRequired,
         InvalidState
@@ -75,6 +77,18 @@ namespace LibertyHell.Shop
         private readonly IShopEconomy economy;
         private readonly ItemInventory inventory;
         private bool busy;
+        private readonly Dictionary<ItemId, double> cooldowns = new Dictionary<ItemId, double>();
+
+        public double CooldownRemaining(ItemId id) => cooldowns.TryGetValue(id, out double remaining) ? remaining : 0;
+
+        public void TickCooldowns(double elapsed)
+        {
+            foreach (var item in ItemDefinition.All)
+                if (cooldowns.TryGetValue(item.Id, out double remaining))
+                    cooldowns[item.Id] = Math.Max(0, remaining - elapsed);
+        }
+
+        public void ResetCooldowns() => cooldowns.Clear();
 
         public ItemInventory Inventory => inventory;
 
@@ -126,7 +140,7 @@ namespace LibertyHell.Shop
                     state.Revision,
                     newMoney,
                     newBlood,
-                    () => inventory.Grant(id));
+                    () => { inventory.Grant(id); cooldowns[id] = id == ItemId.Guarantee ? 20 : 10; });
 
                 return committed
                     ? Result(PurchaseCode.Success)
@@ -159,8 +173,12 @@ namespace LibertyHell.Shop
             {
                 return Result(PurchaseCode.InvalidState);
             }
+            if (id == ItemId.Lure && inventory.LureRemaining > 0)
+                return new PurchaseResult(PurchaseCode.AlreadyPurchased, $"Приманка действует ещё {Math.Ceiling(inventory.LureRemaining)} сек.");
             if (inventory.AlreadyOwned(id)) return Result(PurchaseCode.AlreadyPurchased);
             if (id == ItemId.Guarantee && inventory.HasPendingGuarantee) return Result(PurchaseCode.GuaranteePending);
+            if (CooldownRemaining(id) > 0) return new PurchaseResult(PurchaseCode.Cooldown,
+                $"Доступно через {Math.Ceiling(CooldownRemaining(id))} сек.");
             if (item.Currency == ItemCurrency.Blood)
                 return Result(state.Blood > item.Price ? PurchaseCode.Success : PurchaseCode.InsufficientBlood);
             if (state.Blood == state.MaxBlood) return Result(PurchaseCode.BloodFull);
