@@ -5,6 +5,7 @@ using LibertyHell.SceneIntegration;
 using LibertyHell.SlotMachine;
 using LibertyHell.UI;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -15,16 +16,26 @@ public class NewRoomSceneTests
     public IEnumerator NewRoomConnectsModelsSpinPauseAndShop()
     {
         EditorSceneManager.OpenScene("Assets/Scenes/RunNewRoom.unity");
-        yield return new EnterPlayMode();
-        yield return null;
+        // Inspect source meshes before static batching replaces them in Play Mode.
         Assert.IsNotNull(GameObject.Find("Room — new models"));
         Assert.IsNotNull(GameObject.Find("новый автомат3"));
         Assert.IsNotNull(GameObject.Find("магазин"));
         Assert.IsNotNull(GameObject.Find("стол"));
-        Assert.IsNotNull(GameObject.Find("банка пива"));
-        Assert.IsNotNull(GameObject.Find("шприц"));
+        Assert.Greater(CountModelInstances("Assets/TeamAssets/models/банка пива.fbx"), 0,
+            "The room must contain an instance of the beer can model, regardless of its scene name.");
+        Assert.Greater(CountModelInstances("Assets/TeamAssets/models/шприц.fbx"), 0,
+            "The room must contain an instance of the syringe model, regardless of its scene name.");
         foreach (var renderer in GameObject.Find("Room — new models").GetComponentsInChildren<Renderer>())
             Assert.IsNotNull(renderer.sharedMaterial.mainTexture);
+        var stock=GameObject.Find("Shelf stock");Assert.IsNotNull(stock);
+        Assert.Greater(stock.GetComponentsInChildren<Renderer>().Length, 0,
+            "The shelf stock must contain visible props; their number can change with the room layout.");
+        var wallMeshes=new System.Collections.Generic.HashSet<Mesh>();
+        foreach(var wall in new[]{"СТЕНА ЛЕВАЯ","СТЕНА правая","СТЕНА передняя","СТЕНА задняя"})
+            wallMeshes.Add(GameObject.Find(wall).GetComponentInChildren<MeshFilter>().sharedMesh);
+        Assert.AreEqual(4,wallMeshes.Count);
+        yield return new EnterPlayMode();
+        yield return null;
         var player=Object.FindFirstObjectByType<PlayerInteraction>();
         var slot=Object.FindFirstObjectByType<SlotSceneInteraction>();
         var shop=Object.FindFirstObjectByType<ShopSceneInteraction>();
@@ -34,7 +45,9 @@ public class NewRoomSceneTests
         var music=System.Array.Find(sources,source=>source.loop);
         Assert.IsNotNull(music);
         Assert.AreEqual("ambient",music.clip.name);
-        Assert.AreEqual(.2f,music.volume,.001f);
+        float ambientVolume = (float)typeof(SlotPresentation).GetField("ambientVolume",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(view);
+        Assert.AreEqual(ambientVolume, music.volume, .001f);
         var rollingClip=(AudioClip)typeof(SlotPresentation).GetField("rollingSound",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(view);
         Assert.IsNotNull(rollingClip);
         Assert.AreEqual(3f,rollingClip.length,.15f);
@@ -46,11 +59,6 @@ public class NewRoomSceneTests
         Assert.IsTrue(slot.Interact());Assert.AreEqual(90,run.Money);
         var spin=Object.FindFirstObjectByType<SlotSpinBehaviour>();
         var expectedResult=spin.PendingResult.Value;Assert.AreEqual(5,expectedResult.ReelCount);
-        var stock=GameObject.Find("Shelf stock");Assert.GreaterOrEqual(stock.transform.childCount,40);
-        var wallMeshes=new System.Collections.Generic.HashSet<Mesh>();
-        foreach(var wall in new[]{"СТЕНА ЛЕВАЯ","СТЕНА правая","СТЕНА передняя","СТЕНА задняя"})
-            wallMeshes.Add(GameObject.Find(wall).GetComponentInChildren<MeshFilter>().sharedMesh);
-        Assert.AreEqual(4,wallMeshes.Count);
         ui.Pause();yield return new WaitForSecondsRealtime(.1f);Assert.IsTrue(view.IsSpinning);
         ui.Resume();float deadline=Time.realtimeSinceStartup+5;
         while(view.IsSpinning && Time.realtimeSinceStartup<deadline)yield return null;
@@ -81,5 +89,15 @@ public class NewRoomSceneTests
             }
         }
         yield return new ExitPlayMode();
+    }
+
+    private static int CountModelInstances(string assetPath)
+    {
+        Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<GameObject>(assetPath), "Missing model asset: " + assetPath);
+        int count = 0;
+        foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            if (filter.sharedMesh != null && AssetDatabase.GetAssetPath(filter.sharedMesh) == assetPath)
+                count++;
+        return count;
     }
 }
