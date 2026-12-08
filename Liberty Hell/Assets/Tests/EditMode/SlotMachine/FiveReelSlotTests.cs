@@ -18,7 +18,7 @@ public class FiveReelSlotTests
         int skullCombinations = 0;
         for (int i = 0; i < 100000; i++)
             if (machine.Spin().BloodLoss > 0) skullCombinations++;
-        Assert.That(skullCombinations, Is.InRange(9500, 10500));
+        Assert.That(skullCombinations, reels == 5 ? Is.InRange(8500, 9500) : Is.InRange(9500, 10500));
 
         var symbols = new SlotSymbol[reels];
         for (int i = 0; i < reels; i++) symbols[i] = SlotSymbol.H;

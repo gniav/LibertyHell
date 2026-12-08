@@ -133,6 +133,8 @@ namespace LibertyHell.UI
             uiWidth = Screen.width / scale;
             uiHeight = Screen.height / scale;
             Matrix4x4 previousMatrix = GUI.matrix;
+            Color previousBackgroundColor = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(1f, 1f, 1f, 1f);
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
 
             try
@@ -150,6 +152,7 @@ namespace LibertyHell.UI
             finally
             {
                 GUI.matrix = previousMatrix;
+                GUI.backgroundColor = previousBackgroundColor;
             }
         }
 
@@ -260,7 +263,7 @@ namespace LibertyHell.UI
         private string ActiveItems(ItemEffects effects)
         {
             var names = new StringBuilder();
-            if (effects.HasLure) names.Append("Приманка ");
+            if (effects.HasLure) names.Append($"Приманка ({Math.Ceiling(run.Inventory.LureRemaining)} сек.) ");
             if (effects.HasDiscount) names.Append("Скидка ");
             if (effects.HasProtection) names.Append("Защита ");
             if (effects.GuaranteedXXX) names.Append("Гарантия ");
@@ -276,7 +279,7 @@ namespace LibertyHell.UI
         {
             switch (item)
             {
-                case ItemId.Lure: return "X и Y выпадают чаще";
+                case ItemId.Lure: return $"{DescribeSymbol(SlotSymbol.X)} и {DescribeSymbol(SlotSymbol.Y)} выпадают чаще в течение 30 сек.";
                 case ItemId.Guarantee: return "следующая крутка: все колокольчики";
                 case ItemId.BloodPack: return "восстанавливает до 35 крови";
                 case ItemId.Discount: return "ставка ниже на 30%";

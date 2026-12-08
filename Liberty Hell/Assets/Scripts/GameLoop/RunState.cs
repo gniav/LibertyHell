@@ -256,6 +256,8 @@ namespace LibertyHell.GameLoop
             if (committingPurchase || Status != RunStatus.Running || deltaTime == 0) return;
 
             double elapsed = Math.Min((double)deltaTime, remainingSeconds);
+            Shop.TickCooldowns(elapsed);
+            Inventory.Tick(elapsed);
             remainingSeconds -= elapsed;
             double accumulated = regenerationProgress + elapsed;
             double intervals = Math.Floor(accumulated / Parameters.BloodRegenIntervalSeconds);
@@ -301,6 +303,7 @@ namespace LibertyHell.GameLoop
             IsSpinInProgress = false;
             paidSpin = false;
             Inventory.ResetForNewRun();
+            Shop.ResetCooldowns();
             EvaluateOutcome();
             Publish();
         }

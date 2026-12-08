@@ -32,6 +32,9 @@ namespace LibertyHell.SlotMachine
         private bool paused;
         private bool spinning;
         private AudioSource rollingSource;
+        private readonly System.Random soundRandom = new System.Random();
+        private int lastSoundVariant = -1;
+        private static readonly float[] RollingPitches = { 0.9438743f, 1f, 1.0594631f };
         private string firstInitial;
         private string secondInitial;
         private string thirdInitial;
@@ -119,7 +122,14 @@ namespace LibertyHell.SlotMachine
             elapsedTime = 0f;
             paused = false;
             spinning = true;
-            if (rollingSource != null) rollingSource.PlayOneShot(rollingSound);
+            if (rollingSource != null)
+            {
+                int variant = soundRandom.Next(RollingPitches.Length - (lastSoundVariant < 0 ? 0 : 1));
+                if (lastSoundVariant >= 0 && variant >= lastSoundVariant) variant++;
+                lastSoundVariant = variant;
+                rollingSource.pitch = RollingPitches[variant];
+                rollingSource.PlayOneShot(rollingSound);
+            }
             if (drums != null)
             {
                 for (int i = 0; i < drums.Length; i++)

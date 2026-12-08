@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/RunNewRoom.unity
+    guid: c51ff7ef19b484a86a2969277cb0ccd9
+  - enabled: 0
     path: Assets/Scenes/RunFoundation.unity
     guid: a424e45a429d42829d176981caca5cf4
   m_configObjects:

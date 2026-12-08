@@ -15,7 +15,7 @@ MonoBehaviour:
   startingMoney: 100
   startingBlood: 100
   maxBlood: 100
-  moneyGoal: 500
+  moneyGoal: 2000
   durationSeconds: 480
   bloodRegenAmount: 1
   bloodRegenIntervalSeconds: 5

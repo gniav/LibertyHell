@@ -74,7 +74,8 @@ public class GameUITests
         Assert.IsTrue(purchase.Success);
         Assert.IsTrue(bootstrap.State.Inventory.CurrentEffects.HasDiscount);
         ui.CloseShop();
-        Assert.IsTrue(bootstrap.State.TryAddMoney(1000));
+        Assert.AreEqual(2000, bootstrap.State.Parameters.MoneyGoal);
+        Assert.IsTrue(bootstrap.State.TryAddMoney(bootstrap.State.Parameters.MoneyGoal));
         Assert.AreEqual(RunStatus.Won, bootstrap.State.Status);
         Assert.IsFalse(player.InputEnabled);
         Assert.IsFalse(ui.OpenShop());

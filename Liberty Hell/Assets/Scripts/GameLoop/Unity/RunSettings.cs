@@ -9,7 +9,7 @@ namespace LibertyHell.GameLoop
         [SerializeField, Min(0)] private int startingMoney = 100;
         [SerializeField, Min(0)] private int startingBlood = 100;
         [SerializeField, Min(1)] private int maxBlood = 100;
-        [SerializeField, Min(1)] private int moneyGoal = 500;
+        [SerializeField, Min(1)] private int moneyGoal = 2000;
         [SerializeField, Min(0.01f)] private float durationSeconds = 480f;
         [SerializeField, Min(0)] private int bloodRegenAmount = 1;
         [SerializeField, Min(0.01f)] private float bloodRegenIntervalSeconds = 5f;
