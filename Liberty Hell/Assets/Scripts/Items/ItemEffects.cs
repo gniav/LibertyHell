@@ -79,7 +79,7 @@ namespace LibertyHell.Items
     /// <summary>Класс инвернторя и эффектов для начатых круток.</summary>
     public sealed class ItemInventory
     {
-        private bool lure;
+        private double lureRemaining;
         private bool discount;
         private bool protection;
         private bool guarantee;
@@ -87,7 +87,10 @@ namespace LibertyHell.Items
         private readonly Dictionary<Guid, ItemEffects> spins = new Dictionary<Guid, ItemEffects>();
 
         public bool HasPendingGuarantee => guarantee;
-        public ItemEffects CurrentEffects => new ItemEffects(lure, discount, protection, guarantee);
+        public double LureRemaining => lureRemaining;
+        public ItemEffects CurrentEffects => new ItemEffects(lureRemaining > 0, discount, protection, guarantee);
+
+        public void Tick(double elapsed) => lureRemaining = Math.Max(0, lureRemaining - elapsed);
 
         /// <summary>Проверяет, есть ли у игрока указанный предмет.</summary>
         internal bool AlreadyOwned(ItemId id)
@@ -95,7 +98,7 @@ namespace LibertyHell.Items
             switch (id)
             {
                 case ItemId.Lure:
-                    return lure;
+                    return lureRemaining > 0;
                 case ItemId.Discount:
                     return discount;
                 case ItemId.Protection:
@@ -110,7 +113,7 @@ namespace LibertyHell.Items
         {
             switch (id)
             {
-                case ItemId.Lure: lure = true; break;
+                case ItemId.Lure: lureRemaining = 30; break;
                 case ItemId.Guarantee: guarantee = true; break;
                 case ItemId.Discount: discount = true; break;
                 case ItemId.Protection: protection = true; break;
@@ -136,7 +139,8 @@ namespace LibertyHell.Items
         /// <summary>Сбрасывает все предметы и историю круток перед новым забегом.</summary>
         public void ResetForNewRun()
         {
-            lure = discount = protection = guarantee = false;
+            lureRemaining = 0;
+            discount = protection = guarantee = false;
             spins.Clear();
         }
     }

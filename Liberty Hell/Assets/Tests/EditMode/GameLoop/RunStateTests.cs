@@ -4,6 +4,52 @@ using NUnit.Framework;
 
 public class RunStateTests
 {
+    [Test]
+    public void LureExpiresAfterThirtyActiveSecondsAndCanBeBoughtAgain()
+    {
+        var state = new RunState(new RunParameters(100, 100, 100, 2000, 100));
+        var lure = LibertyHell.Items.ItemId.Lure;
+        Assert.IsTrue(state.Shop.TryPurchase(lure).Success);
+        var snapshot = state.Inventory.ConfirmSpinStarted(Guid.NewGuid());
+        state.Tick(10);
+        Assert.IsTrue(state.Inventory.CurrentEffects.HasLure);
+        Assert.IsFalse(state.Shop.CanPurchase(lure).Success);
+        state.Pause();
+        state.Tick(30);
+        Assert.AreEqual(20, state.Inventory.LureRemaining);
+        state.Resume();
+        state.Tick(19);
+        Assert.IsTrue(state.Inventory.CurrentEffects.HasLure);
+        state.Tick(1);
+        Assert.IsFalse(state.Inventory.CurrentEffects.HasLure);
+        Assert.IsTrue(snapshot.HasLure);
+        Assert.IsTrue(state.Shop.TryPurchase(lure).Success);
+        Assert.AreEqual(30, state.Inventory.LureRemaining);
+        state.Reset(state.Parameters);
+        Assert.AreEqual(0, state.Inventory.LureRemaining);
+    }
+
+    [Test]
+    public void ShopCooldownsUseActiveRunTimeAndReset()
+    {
+        var state = new RunState(new RunParameters(500, 60, 200, 2000, 100));
+        Assert.IsTrue(state.Shop.TryPurchase(LibertyHell.Items.ItemId.BloodPack).Success);
+        Assert.IsTrue(state.Shop.TryPurchase(LibertyHell.Items.ItemId.Guarantee).Success);
+        state.Inventory.ConfirmSpinStarted(Guid.NewGuid());
+        Assert.AreEqual(LibertyHell.Shop.PurchaseCode.Cooldown, state.Shop.CanPurchase(LibertyHell.Items.ItemId.Guarantee).Code);
+        state.Pause();
+        state.Tick(10);
+        Assert.AreEqual(10, state.Shop.CooldownRemaining(LibertyHell.Items.ItemId.BloodPack));
+        state.Resume();
+        state.Tick(10);
+        Assert.AreEqual(0, state.Shop.CooldownRemaining(LibertyHell.Items.ItemId.BloodPack));
+        Assert.AreEqual(10, state.Shop.CooldownRemaining(LibertyHell.Items.ItemId.Guarantee));
+        state.Tick(10);
+        Assert.AreEqual(0, state.Shop.CooldownRemaining(LibertyHell.Items.ItemId.Guarantee));
+        state.Reset(state.Parameters);
+        Assert.AreEqual(0, state.Shop.CooldownRemaining(LibertyHell.Items.ItemId.Guarantee));
+    }
+
     // Проверяем применение всех эффектов платного вращения перед определением результата.
     [Test]
     public void PaidSpinAppliesAllEffectsBeforeChoosingOutcome()
