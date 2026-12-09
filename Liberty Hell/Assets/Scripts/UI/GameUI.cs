@@ -179,7 +179,9 @@ namespace LibertyHell.UI
             styleSkin = GUI.skin;
             windowStyle = new GUIStyle(GUI.skin.box) { padding = new RectOffset(8, 8, 8, 8) };
             windowStyle.normal.background = windowBackground;
+#if UNITY_EDITOR
             windowStyle.normal.scaledBackgrounds = Array.Empty<Texture2D>();
+#endif
             if (hudBackground == null)
             {
                 hudBackground = new Texture2D(1, 1, TextureFormat.RGBA32, false)
